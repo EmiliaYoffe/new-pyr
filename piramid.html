@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שלב 2 - תרגיל פירמידה משופר</title>
+    <style>
+        :root { --ipad-bg: #fdfbf7; --army-green: #4a5c44; --army-dark: #2c3628; --army-light: #8b9c84; --accent-yellow: #d4a017; --accent-glow: rgba(212, 160, 23, 0.8); --success: #3b8c4c; --error: #b33939; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 20px; min-height: 100vh; background-color: #d3d9d3; background-image: url('bg-map.jpg'); background-size: cover; background-position: center; display: flex; justify-content: center; align-items: center; }
+        
+        .ipad-frame { width: 100%; max-width: 1200px; height: 90vh; min-height: 750px; background-color: #111; border-radius: 30px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); display: flex; flex-direction: column; position: relative; }
+        .ipad-screen { flex: 1; background-color: var(--ipad-bg); border-radius: 15px 15px 0 0; position: relative; display: flex; flex-direction: column; padding: 20px 30px; overflow: hidden; }
+        .numeric-timer { position: absolute; top: 20px; left: 30px; background: rgba(255,255,255,0.9); padding: 5px 15px; border-radius: 8px; border: 2px solid var(--army-green); font-size: 22px; font-weight: bold; color: var(--error); z-index: 50; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .screen-header { position: relative; padding-bottom: 20px; margin-bottom: 15px; border-bottom: 3px solid var(--army-light); }
+        .screen-title { color: var(--army-dark); margin: 0 0 5px 0; font-size: 28px; }
+        .screen-intro { font-size: 16px; color: #444; line-height: 1.4; margin: 0; width: 80%;}
+        .helicopter-tracker { position: absolute; bottom: -35px; left: 0%; width: 80px; z-index: 10; transition: left 180s linear; }
+        .helicopter-tracker img { width: 100%; transform: scaleX(-1); animation: flyHeli 180s linear forwards; pointer-events: none; }
+        @keyframes hoverHeli { from { transform: scaleX(-1) translateY(-3px); } to { transform: scaleX(-1) translateY(3px); } }
+        .main-workspace { display: flex; flex: 1; gap: 20px; position: relative; }
+        .pyramid-area { flex: 1; transform: scale(1); margin-top: 40px; margin-right: 18%; background-image: url('Piramida.png'); background-size: contain; background-repeat: no-repeat; background-position: center; position: relative; z-index: 50; }
+        .words-bank { width: 200px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; z-index: 5; }
+        .draggable-word { width: 150px !important; box-sizing: border-box; margin: 0 auto; background: var(--army-dark); color: white; padding: 8px; border-radius: 8px; text-align: center; cursor: grab; font-weight: bold; border-right: 6px solid var(--accent-yellow); font-size: 15px; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        .drop-box { position: absolute; height: 35px; width: 130px; background: rgba(255,255,255,0.4); border: 2px dashed var(--army-light); border-radius: 6px; display: flex; justify-content: center; align-items: center; transition: 0.3s; }
+        .drop-box.drag-over { background: var(--accent-glow); border-color: var(--accent-yellow); transform: scale(1.05); }
+        .drop-box.filled { border: none; background: transparent; }
+        #drop-1 { top: 3%; right: 0%; } #drop-2 { top: 13%; right: -5%; } #drop-3 { top: 23%; right: -10%; } #drop-4 { top: 33%; right: -15%; } #drop-5 { top: 43%; right: -20%; } #drop-6 { top: 53%; right: -25%; } #drop-7 { top: 63%; right: -30%; }
+        .yesod-node { position: absolute; bottom: -0.5%; left: -8%; width: 190px; cursor: pointer; z-index: 1000; transition: all 0.3s ease; }
+        .yesod-node img { width: 100%; display: block; animation: yesodPulse 2.2s infinite ease-in-out; }
+        @keyframes yesodPulse { 0% { transform: scale(1); filter: drop-shadow(0 0 5px rgba(212, 160, 23, 0.4)); } 50% { transform: scale(1.06); filter: drop-shadow(0 0 20px rgba(212, 160, 23, 0.9)); } 100% { transform: scale(1); filter: drop-shadow(0 0 5px rgba(212, 160, 23, 0.4)); } }
+        .yesod-node.active img { animation: none; transform: scale(1.12); filter: drop-shadow(0 0 30px var(--accent-yellow)) brightness(1.1); }
+        
+        .nav-bar { background-color: var(--army-dark); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-top: 3px solid var(--accent-yellow); border-radius: 0 0 15px 15px; }
+        .page-indicator { font-weight: bold; font-size: 18px; color: var(--ipad-bg); }
+        .nav-btn { background-color: var(--accent-yellow); color: var(--army-dark); border: none; padding: 10px 25px; border-radius: 5px; font-weight: bold; font-size: 16px; cursor: pointer; }
+
+        .modal-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 2000; opacity: 0; transition: 0.3s; }
+        .modal-box { background: var(--ipad-bg); padding: 30px; border-radius: 15px; width: 80%; max-width: 600px; text-align: center; border: 4px solid var(--accent-yellow); transform: scale(0.8); transition: 0.3s; }
+        .modal-box h2 { margin-top: 0; font-size: 28px; } .modal-box p { font-size: 18px; line-height: 1.6; text-align: right; color: var(--text-dark);}
+        .modal-box.error-box { border-color: var(--error); } .modal-box.error-box h2 { color: var(--error); text-align: center;}
+        .btn-close-modal { background: var(--army-dark); color: white; border: none; padding: 10px 30px; font-size: 18px; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+    </style>
+</head>
+<body>
+<div class="ipad-frame">
+    <div class="ipad-screen">
+        <div class="numeric-timer" id="timer-display">03:00</div>
+        <div class="screen-header">
+            <h2 class="screen-title">המבנה הבסיסי של כוחות היבשה</h2>
+            <p class="screen-intro">גרור את הדרגים למקומם על גבי הפירמידה, מהגבוה לנמוך.</p>
+            <div class="helicopter-tracker" id="heli-tracker"><img src="helicopters.png" alt="מסוק"></div>
+        </div>
+        <div class="main-workspace">
+            <div class="pyramid-area">
+                <div class="yesod-node" id="yesod-img" onclick="openModal('cube-modal')"><img src="yesod.png" alt="קוביית יסוד"></div>
+                <div class="drop-box" id="drop-1" data-id="1"></div> <div class="drop-box" id="drop-2" data-id="2"></div> <div class="drop-box" id="drop-3" data-id="3"></div> <div class="drop-box" id="drop-4" data-id="4"></div> <div class="drop-box" id="drop-5" data-id="5"></div> <div class="drop-box" id="drop-6" data-id="6"></div> <div class="drop-box" id="drop-7" data-id="7"></div>
+            </div>
+            <div class="words-bank" id="words-bank">
+                <div class="draggable-word" draggable="true" id="w-5" data-id="5">גדוד</div> <div class="draggable-word" draggable="true" id="w-2" data-id="2">גיס</div> <div class="draggable-word" draggable="true" id="w-7" data-id="7">כיתה / צוות</div> <div class="draggable-word" draggable="true" id="w-4" data-id="4">חטיבה / אגד</div> <div class="draggable-word" draggable="true" id="w-1" data-id="1">פיקוד מרחבי</div> <div class="draggable-word" draggable="true" id="w-3" data-id="3">אוגדה</div> <div class="draggable-word" draggable="true" id="w-6" data-id="6">פלוגה / מחלקה</div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="cube-modal"><div class="modal-box"><h2 style="color: var(--army-green);">קוביית היסוד</h2><p>יחידה שאינה חלק מהמדרג הרגיל. <b>"קוביית יסוד"</b> הוא כינוי לכוח הקטן ביותר המסוגל לבצע פעולת לחימה שלמה... כל יחידה צבאית היא בפועל מצרף של קוביות יסוד.</p><button class="btn-close-modal" onclick="closeModal('cube-modal')">הבנתי</button></div></div>
+        <div class="modal-overlay" id="error-modal"><div class="modal-box error-box"><h2>שיוך שגוי! ❌</h2><p style="text-align: center;">הדרג שבחרת אינו מתאים למיקום זה במבנה ההיררכי של כוחות היבשה. נסה שנית.</p><button class="btn-close-modal" onclick="closeModal('error-modal')" style="background-color: var(--error);">חזור לתרגיל</button></div></div>
+        
+        <div class="modal-overlay" id="success-modal"><div class="modal-box" style="border: 3px solid var(--success);"><h2 style="color: var(--success); text-align: center;">כל הכבוד!</h2><p style="text-align: center;">השלמת את מבנה כוחות היבשה בהצלחה!</p><button class="nav-btn" onclick="window.location.href='graph.html'" style="background-color: var(--success); color: white;">המשך ◀</button></div></div>
+        <div class="modal-overlay" id="timeout-modal"><div class="modal-box error-box"><h2>נגמר הזמן!</h2><p style="text-align: center;">לא הספקת לסיים את התרגיל בזמן. נסה שוב!</p><button class="btn-close-modal" onclick="location.reload()" style="background-color: var(--error);">נסה שוב</button></div></div>
+    </div>
+    <div class="nav-bar">
+        <div style="width: 120px;"></div>
+        <span class="page-indicator">מסך 2 מתוך 9</span>
+        <div style="width: 120px;"></div>
+    </div>
+</div>
+<script>
+    let activeTimer = null, correctCount = 0, totalTime = 180;
+    function startTimer() {
+        let timeLeft = totalTime; const display = document.getElementById('timer-display'); const heli = document.getElementById('heli-tracker');
+        display.innerText = `03:00`; setTimeout(() => { heli.style.left = `calc(100% - 80px)`; }, 100);
+        activeTimer = setInterval(() => {
+            timeLeft--; let m = Math.floor(timeLeft/60).toString().padStart(2,'0'); let s = (timeLeft%60).toString().padStart(2,'0'); display.innerText = `${m}:${s}`;
+            if(timeLeft <= 0) { clearInterval(activeTimer); openModal('timeout-modal'); }
+        }, 1000);
+    }
+    function openModal(id) { const modal = document.getElementById(id); modal.style.display = 'flex'; setTimeout(() => { modal.style.opacity = '1'; modal.querySelector('.modal-box').style.transform = 'scale(1)'; }, 10); }
+    function closeModal(id) { const modal = document.getElementById(id); modal.style.opacity = '0'; modal.querySelector('.modal-box').style.transform = 'scale(0.8)'; setTimeout(() => { modal.style.display = 'none'; }, 300); }
+    const draggables = document.querySelectorAll('.draggable-word'), dropBoxes = document.querySelectorAll('.drop-box');
+    draggables.forEach(item => { item.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', e.target.id); }); });
+    dropBoxes.forEach(box => {
+        box.addEventListener('dragover', e => { e.preventDefault(); if(!box.classList.contains('filled')) box.classList.add('drag-over'); });
+        box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+        box.addEventListener('drop', e => {
+            e.preventDefault(); box.classList.remove('drag-over'); if(box.classList.contains('filled')) return;
+            const item = document.getElementById(e.dataTransfer.getData('text/plain'));
+            if(item.getAttribute('data-id') === box.getAttribute('data-id')) {
+                box.appendChild(item); box.classList.add('filled'); item.classList.add('dropped'); item.setAttribute('draggable', 'false'); correctCount++;
+                if(correctCount === 7) { clearInterval(activeTimer); document.getElementById('heli-tracker').style.left = getComputedStyle(document.getElementById('heli-tracker')).left; setTimeout(() => openModal('success-modal'), 500); }
+            } else { openModal('error-modal'); }
+        });
+    });
+    window.onload = () => { const bank = document.getElementById('words-bank'); for (let i = bank.children.length; i >= 0; i--) { bank.appendChild(bank.children[Math.random() * i | 0]); } startTimer(); };
+</script>
+</body>
+</html>
